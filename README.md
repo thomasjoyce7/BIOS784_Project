@@ -1,5 +1,7 @@
 # BIOS 784 Project: PTB-XL ECG Data
 
+By Shreya Balaji, Maddie Bonanno, Thomas Joyce, and Shreya Kusumanchi
+
 ## Downloading and Preprocessing Instructions
 
 Prepare reproducible ECG waveforms, demographic predictors, diagnostic labels,
@@ -19,6 +21,7 @@ data/raw/                  complete, unmodified 100 and 500 Hz release
 data/processed/            aligned arrays and CSV tables; ignored by Git
 reports/preprocessing_qc/  aggregate QC (Quality control) and data dictionaries
 tests/                     automated correctness checks
+analysis/                  individual analysis code for each group member
 final_report/              final project report, including sample code
 ```
 
