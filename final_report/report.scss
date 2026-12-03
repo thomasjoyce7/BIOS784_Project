@@ -1,0 +1,10 @@
+/*-- scss:defaults --*/
+// Keep the HTML self-contained: use local system fonts instead of Google Fonts.
+$web-font-path: false;
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", sans-serif;
+
+/*-- scss:rules --*/
+#refs .csl-entry {
+  margin-bottom: 0.8rem;
+  overflow-wrap: anywhere;
+}

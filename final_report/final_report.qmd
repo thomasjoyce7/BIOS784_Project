@@ -2,14 +2,164 @@
 title: "The Heart of Machine Learning"
 subtitle: "Investigating Prediction, Subtypes, and Dimensionality Reduction of ECG Signals"
 author: "Shreya Balaji, Maddie Bonanno, Thomas Joyce, and Shreya Kusumanchi"
+format:
+  html:
+    theme:
+      - cosmo
+      - report.scss
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    code-copy: true
+    embed-resources: true
+    lang: en
+bibliography: references.bib
+csl: apa.csl
+link-citations: true
+nocite: |
+  @*
+execute:
+  eval: false
 ---
 
 ## Introduction & Biological Question
 
-## Clustering
+## Methods
 
-## Prediction
+## Clustering Code and Results
 
-## Conclusion
+## Prediction Code and Results
 
-## References
+### Binary Logistic Regression
+
+### Multilabel Logistic Regression
+
+### Random Forest
+
+### 1D Convolutional Neural Network (CNN)
+
+## Conclusions
+
+## Software and Reproducibility
+
+We used Python 3.11 to preprocess PTB-XL version 1.0.3 and run the analyses
+[@ptbxl2022; @wagner2020]. Source code, dependency files, and executed analysis
+notebooks are available in the
+[team GitHub repository](https://github.com/thomasjoyce7/BIOS784_Project).
+The raw ECG data are not stored in Git, so researcers would need to download this locally using 
+
+### Python package requirements
+
+The table below inventories **all external packages directly imported by the
+preprocessing, analysis, testing, and notebook-execution code**. Python standard
+library modules (such as `pathlib`, `json`, and `itertools`) and repository-local
+helper modules do not require separate pip installations.
+
+Preprocessing and modeling used **separate environments**. Their recorded version
+differences are retained below rather than combined into conflicting requirements.
+Notebook metadata record Python 3.11.7 for clustering, exploratory analysis, CNN,
+and RF, and Python 3.11.18 for both logistic regression notebooks.
+The modeling package versions below are supported by the CNN/RF saved environment records and
+their pinned dependency files. The other authors' notebook execution environments
+were not fully recorded; the clustering-specific gaps are identified explicitly.
+
+| Python distribution | Preprocessing environment | Recorded CNN/RF environment | Use |
+|:--|:--|:--|:--|
+| `numpy` | `1.26.4` | `1.26.4` | Waveforms, features, and numerical arrays |
+| `pandas` | `2.2.3` | `2.1.4` | Metadata and result tables |
+| `scipy` | `1.13.1` | `1.11.4` | Scientific routines and clustering statistics |
+| `wfdb` | `4.1.2` | Not required for model fitting | Read raw ECG records |
+| `PyYAML` | `6.0.2` | Not required for model fitting | Preprocessing configuration |
+| `matplotlib` | `3.11.2` | `3.8.0` | Figures |
+| `scikit-learn` | Not directly used | `1.2.2` | Logistic regression, random forests, PCA, clustering, and metrics |
+| `torch` | Not used | `2.8.0` (CNN only; CUDA build `12.8`) | CNN training and inference |
+| `joblib` | Not directly used | `1.2.0` (RF record) | Save and reload forests |
+| `nbclient` | Not required | `0.8.0` | Noninteractive notebook execution |
+| `nbformat` | Not required | `5.9.2` | Read/write notebook files |
+| `ipykernel` | Not required | `6.28.0` (analysis requirements) | Python notebook kernel |
+| `IPython` | Not required | `8.20.0` (current account inspection) | Notebook display utilities |
+| `jupyter-client` | Not required | `8.6.0` (current account inspection) | Launch notebook kernels |
+| `pytest` | `8.3.5` | `7.4.0` (RF tests) | Automated checks |
+| `networkx` | Not used | Clustering version not recorded; current account has `3.1` | Louvain fallback graph clustering |
+| `statsmodels` | Not used | Clustering version not recorded; current account has `0.14.0` | Optional clustering regression/statistical analysis |
+| `igraph` | Not used | Version not recorded | Graph representation for Leiden clustering |
+| `leidenalg` | Not used | Version not recorded | Leiden community detection |
+
+The clustering notebook imports `igraph` and `leidenalg` together for Leiden and
+falls back to NetworkX/Louvain if they are unavailable. These are different
+algorithms: reproducing reported Leiden results requires both Leiden packages.
+Their original versions must be confirmed by the clustering author; they are not
+installed in the account inspected for this report. The `statsmodels` section is
+also optional in that notebook. No unrecorded version is presented as a verified
+historical dependency.
+
+### Environment setup and execution
+
+Run the following commands from the repository root. The preprocessing lock file
+includes the complete recorded preprocessing package set, including transitive
+dependencies; analysis files pin their directly required scientific/notebook tools.
+The original clustering environment does not yet have an exact lock file.
+
+**Preprocessing environment:**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.lock.txt
+```
+
+**CPU random forest environment:**
+
+```bash
+python -m venv .venv-rf
+source .venv-rf/bin/activate
+python -m pip install -r analysis/Thomas/Random_Forest/requirements.txt
+export RF_PYTHON="$VIRTUAL_ENV/bin/python"
+```
+
+**CNN environment:**
+
+```bash
+python -m venv .venv-cnn
+source .venv-cnn/bin/activate
+python -m pip install -r analysis/Thomas/CNN/cnn_requirements.txt
+python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+export CNN_PYTHON="$VIRTUAL_ENV/bin/python"
+```
+
+CNN training additionally requires an NVIDIA GPU and a compatible driver. The
+recorded CNN run used CUDA 12.8 on an NVIDIA RTX PRO 6000 Blackwell GPU. Random
+forests, logistic regression, and the clustering code use CPUs. Consult each
+analysis README for SLURM resource requests, smoke checks, and full-run commands.
+
+For exact environment details, retain the repository's versioned files:
+
+- [Preprocessing direct requirements](../requirements.txt) and
+  [complete preprocessing lock](../requirements.lock.txt).
+- [CNN requirements](../analysis/Thomas/CNN/cnn_requirements.txt) and
+  [recorded CNN run environment](../analysis/Thomas/CNN/cnn_results/full/environment.json).
+- [Random forest requirements](../analysis/Thomas/Random_Forest/requirements.txt) and
+  [recorded RF run environment](../analysis/Thomas/Random_Forest/results/full/environment.json).
+
+### Render this report
+
+Install the [Quarto command-line tool](https://quarto.org/docs/get-started/) separately
+from Python. From the repository root, render the shareable, self-contained HTML:
+
+```bash
+quarto render final_report/final_report.qmd --to html
+```
+
+This creates `final_report/final_report.html`. Code examples are displayed rather
+than executed during report rendering (`execute.eval: false`); rerun analyses
+through their documented scripts when needed. The bibliography and APA citation
+style are stored beside this report, so reference formatting does not require a
+network connection. Use `[@wagner2020]`, `[@ptbxl2022]`, `[@yang2026]`, or
+`[@agateller2007]` when adding in-text citations. All four supplied references are
+included below even while the draft's analysis sections remain unfilled. The HTML
+format was validated with Quarto 1.11.9.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
