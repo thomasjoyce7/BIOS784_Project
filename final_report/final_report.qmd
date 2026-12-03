@@ -24,140 +24,230 @@ execute:
 
 ## Introduction & Biological Question
 
+An electrocardiogram (ECG) is a noninvasive test that records electrical activity of the heart, aiding in the identification of cardiac conditions. The PTB-XL dataset contains 21,799 clinical 12 lead ECGs, providing 10 second clips of cardiac activity at 100 Hz from 12 different angles per scan (120 seconds total). Upon cardiologist confirmation, each ECG was classified into the 5 appropriate diagnostic superclasses:
+
+
+| Diagnostic superclass | Name | Description |
+|:--|:--|:--|
+| NORM | normal | healthy and waveforms within expected ranges |
+| MI | myocardial infarction | evidence of a heart attack |
+| STTC | ST/T Change | alterations in ventricular polarization (i.e. waveform changes between S and T wave) |
+| CD | conduction disturbance | electrical misfiring in the heart |
+| HYP | hypertrophy | thickening of heart wall, marked by QRS waveform alterations |
+
+Given that multiple issues can be present within the same reading, ECGs can be multilabel and fall into several categories. Beyond the waveform data, the PTB-XL dataset provides relevant metadata - such as age and sex - and predefined 80% train, 10% test, 10% validation splits.
+
+**Biological Question:** Can machine learning improve ECG interpretation and prediction?
+
+
 ## Methods
 
 ## Clustering Code and Results
 
 ## Prediction Code and Results
 
-### Binary Logistic Regression
+### Logistic Regression 
+
+We investigated whether using logistic regression could distinguish normal ECG recordings (NORM) from recordings 
+exhibiting myocardial infarction abnormalities (MI). We also investigated whether dimensionality reduction using
+principal component analysis (PCA) could preserve predictive performance while reducing the number of input features. 
+For each of the 12 ECG leads, we extracted five statistical features: mean, standard deviation, minimum, maximum, and root mean square (RMS). 
+This resulted in 60 ECG-derived features per recording, which provided a compact representation of the original 12,000 waveform measurements. 
+
+#### Binary Logistic Regression
+
+For binary classification, we included only ECG recordings labeled as NORM but not MI, or MI but not NORM. 
+We assigned a binary label of 0 to the NORM recordings and 1 to the MI recordings. 
+The 60 ECG-derived features were standardized using the mean and standard deviation of the training data, 
+and we then trained a logistic regression model to predict the probability of an ECG belonging to the MI category. 
+
+To investigate the effect of dimensionality reduction on predictive performance, 
+we applied PCA to the standardized ECG features, retaining enough principal components 
+to explain at least 95% of the training-set variance. This reduced the feature space from 
+60 features to 19 principal components, thus corresponding to a 68.4% reduction in dimensionality. 
+Then, we trained a second logistic regression model using these principal components. 
+
+We evaluated both models on the held-out test set using AUROC, AUPRC, accuracy, F1 score, sensitivity, and specificity to determine whether 
+dimensionality reduction substantially affected predictive performance. 
+
+**Example Code:** The following Python code from our analysis implements binary logistic regression for predicting
+normal vs. MI ECGs using 60 ECG features.  
+
+```{python}
+#| label: binary-logistic-regression
+#| eval: false
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+X_binary_train = extract_ecg_features(X[binary_train_idx])
+X_binary_val = extract_ecg_features(X[binary_val_idx])
+y_binary_train = y_binary[binary_train_idx]  # 0 = NORM, 1 = MI
+
+binary_scaler = StandardScaler()
+X_binary_train_scaled = binary_scaler.fit_transform(X_binary_train)
+X_binary_val_scaled = binary_scaler.transform(X_binary_val)
+
+binary_lr = LogisticRegression(
+    C=1.0, solver="lbfgs", max_iter=1000, random_state=42
+)
+binary_lr.fit(X_binary_train_scaled, y_binary_train)
+val_probs = binary_lr.predict_proba(X_binary_val_scaled)[:, 1]
+```
 
 ### Multilabel Logistic Regression
 
+We extended the binary classification approach to investigate whether logistic repression could predict the five diagnostic superclasses given in the dataset. 
+Unlike binary classification, the multilabel approach allows each ECG to be associated with multiple diagnostic categories simultaneously, thus providing a more realistic representation of how clinical ECGs are interpreted. 
+
+Using the same 60 ECg-derived statistical features, we trained five independent binary logistic regression classifiers, one for each diagnostic superclass. 
+Each classifier independently estimated the probability of its corresponding diagnosis. 
+
+To investigate the effect of dimensionality reduction on predictive performance, we applied PCA to the standardized ECG features, 
+retaining enough principal components to explain at least 95% of the training-set variance. This reduced the feature space from 60 features to 19 principal components, thus corresponding to a 68.4% reduction in dimensionality. Then, we trained a second logistic regression model using these principal components. We also investigated whether PCA could preserve predictive performance when reducing the original 60 features to 40 principal components. Finally, we investigated whether incorporating demographic information such as age and sec could improve classification. Therefore, we added these predictors to the original 60- ECG-derived features, and missing or deidentified age values were imputed using the training-set median. These three models were ultimately evaluated using macro-averaged AUROC, AUPRC, and F1 scores, with equal weight given to each diagnostic superclass. 
+
+The original 60-feature model achieved a macro-AUROC of 0.762, showing moderate predictive performance across the five diagnostic superclasses. 
+Applying PCA reduced dimensionality by 33.3% while preserving nearly all predictive performance, with macro-AUROC decreasing by only 0.0006. This suggests that some of the original ECG-derived features may contain 
+
+Lastly, incorporating age and sex improved performance across all three evaluation metrics. 
+Macro-AUROC increased from 0.7617 to 0.7924, macro-AUPRC increased from 0.5516 to 0.5879, and macro-F1 increased from 0.4144 to 0.4770. These results suggest that demographic information provides additional predictive information beyond ECG waveform statistics alone. 
+
+{insert code chunk and plot} 
+
+Both binary and multilabel logistic regression showed that ECG-derived statistical features contain meaningful diagnostic information. PCA substantially reduced dimensionality while preserving most predictive performance, and incorporating age and sex further improved multilabel classification. However, these models do not explicitly capture temporal waveform patterns, which motivates the investigation of more complex approaches such as random forest and convolutional neural networks.
+
+**Example Code:** The following Python code from our analysis implements fits an independent binary 
+classifier for each of the five diagnostic superclasses using 60 ECG features. 
+
+```{python}
+#| label: multilabel-logistic-regression
+#| eval: false
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+CLASSES = ["NORM", "MI", "STTC", "CD", "HYP"]
+X_train_features = extract_ecg_features(X[train_idx])
+X_val_features = extract_ecg_features(X[val_idx])
+feature_scaler = StandardScaler()
+X_train_features_scaled = feature_scaler.fit_transform(X_train_features)
+X_val_features_scaled = feature_scaler.transform(X_val_features)
+
+models_60, val_probs = {}, []
+for i, cls in enumerate(CLASSES):
+    model = LogisticRegression(
+        C=1.0, solver="lbfgs", max_iter=1000, random_state=42
+    )
+    model.fit(X_train_features_scaled, y_train[:, i])
+    models_60[cls] = model
+    val_probs.append(model.predict_proba(X_val_features_scaled)[:, 1])
+val_probs = np.column_stack(val_probs)
+```
+
 ### Random Forest
+
+**Example Code:** The following Python code chunk from our analysis implements the multilabel random forest
+classifier. It iterates over the five labels and trains a separate random forest model for each label.
+
+```{python}
+#| label: random-forest
+#| eval: false
+import numpy as np
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import roc_auc_score
+
+CLASSES = ["NORM", "MI", "STTC", "CD", "HYP"]
+forests, val_probs = {}, []
+for j, label in enumerate(CLASSES):
+    forest = RandomForestClassifier(
+        **config, n_jobs=4, random_state=784,
+        criterion="gini", bootstrap=True
+    )
+    forest.fit(x_train, y_train[:, j])
+    forests[label] = forest
+    positive = np.flatnonzero(forest.classes_ == 1)[0]
+    val_probs.append(forest.predict_proba(x_val)[:, positive])
+val_probs = np.column_stack(val_probs)
+validation_auc = roc_auc_score(y_val, val_probs, average="macro")
+```
 
 ### 1D Convolutional Neural Network (CNN)
 
+**Example code:** The following Python code chunk from our analysis implements the 1D convolutional 
+neural network. The input dimension is (batch size, 12, 1000) since we have 12 leads with 1000 voltage recordings per lead. 
+We define a class that inherits the neural network module in PyTorch. The core function has four convolutional layers 
+for feature extraction; the number of channels increases at each CNN layer to extract ECG waveform features. 
+Batch normalization stabilizes training, ReLU activations in each block introduce non-linearity, and max pooling of 2 reduces 
+the time dimension. After global average pooling and flattening, we optionally concatenate demographics and pass this vector 
+through a fully connected neural network and classification head to obtain the final diagnostic class logits. 
+
+```{python}
+#| label: one-dimensional-cnn
+#| eval: false
+import torch
+from torch import nn
+
+class ECGCNN(nn.Module):
+    def __init__(self, include_demographics=False, dropout=0.3):
+        super().__init__()
+        self.include_demographics = include_demographics
+        blocks = []
+        for incoming, outgoing, kernel in [
+            (12, 32, 7), (32, 64, 5), (64, 128, 5), (128, 256, 3)
+        ]:
+            blocks += [
+                nn.Conv1d(incoming, outgoing, kernel,
+                          padding=kernel // 2, bias=False),
+                nn.BatchNorm1d(outgoing), nn.ReLU(), nn.MaxPool1d(2)
+            ]
+        self.encoder = nn.Sequential(
+            *blocks, nn.AdaptiveAvgPool1d(1), nn.Flatten()
+        )
+        self.head = nn.Sequential(
+            nn.Linear(258 if include_demographics else 256, 64),
+            nn.ReLU(), nn.Dropout(dropout), nn.Linear(64, 5)
+        )
+
+    def forward(self, ecg, demographics):
+        features = self.encoder(ecg)
+        if self.include_demographics:
+            features = torch.cat([features, demographics], dim=1)
+        return self.head(features)
+```
+
 ## Conclusions
+
+![Multilabel classification: test macro-AUROC for ECG-only and ECG plus age/sex models.](figures/multilabel_test_macro_auroc.png){#fig-multilabel-test-macro-auroc width=100%}
+
+Across all supervised learning methods, 1D CNN had the best overall performance. For each applicable method, adding age+sex had a minimal, positive impact on macro-AUROC.
+Each method performed better than random chance, but PCA + logistic regression technically came in last. We have concluded that if you have the proper resources, 
+CNN could be a great option for processing ECG data. However, if you lack space and want something more straightforward, random forest is an excellent choice.
+
+Through the completion of this project, we have ultimately concluded: yes, machine learning can be helpful in ECG interpretation. 
+Our analyses allowed us to identify meaningful patterns in cardiac electrical activity and accurately predict cardiac abnormalities.
 
 ## Software and Reproducibility
 
-We used Python 3.11 to preprocess PTB-XL version 1.0.3 and run the analyses
-[@ptbxl2022; @wagner2020]. Source code, dependency files, and executed analysis
-notebooks are available in the
-[team GitHub repository](https://github.com/thomasjoyce7/BIOS784_Project).
-The raw ECG data are not stored in Git, so researcers would need to download this locally using 
-
-### Python package requirements
-
-The table below inventories **all external packages directly imported by the
-preprocessing, analysis, testing, and notebook-execution code**. Python standard
-library modules (such as `pathlib`, `json`, and `itertools`) and repository-local
-helper modules do not require separate pip installations.
-
-Preprocessing and modeling used **separate environments**. Their recorded version
-differences are retained below rather than combined into conflicting requirements.
-Notebook metadata record Python 3.11.7 for clustering, exploratory analysis, CNN,
-and RF, and Python 3.11.18 for both logistic regression notebooks.
-The modeling package versions below are supported by the CNN/RF saved environment records and
-their pinned dependency files. The other authors' notebook execution environments
-were not fully recorded; the clustering-specific gaps are identified explicitly.
-
-| Python distribution | Preprocessing environment | Recorded CNN/RF environment | Use |
-|:--|:--|:--|:--|
-| `numpy` | `1.26.4` | `1.26.4` | Waveforms, features, and numerical arrays |
-| `pandas` | `2.2.3` | `2.1.4` | Metadata and result tables |
-| `scipy` | `1.13.1` | `1.11.4` | Scientific routines and clustering statistics |
-| `wfdb` | `4.1.2` | Not required for model fitting | Read raw ECG records |
-| `PyYAML` | `6.0.2` | Not required for model fitting | Preprocessing configuration |
-| `matplotlib` | `3.11.2` | `3.8.0` | Figures |
-| `scikit-learn` | Not directly used | `1.2.2` | Logistic regression, random forests, PCA, clustering, and metrics |
-| `torch` | Not used | `2.8.0` (CNN only; CUDA build `12.8`) | CNN training and inference |
-| `joblib` | Not directly used | `1.2.0` (RF record) | Save and reload forests |
-| `nbclient` | Not required | `0.8.0` | Noninteractive notebook execution |
-| `nbformat` | Not required | `5.9.2` | Read/write notebook files |
-| `ipykernel` | Not required | `6.28.0` (analysis requirements) | Python notebook kernel |
-| `IPython` | Not required | `8.20.0` (current account inspection) | Notebook display utilities |
-| `jupyter-client` | Not required | `8.6.0` (current account inspection) | Launch notebook kernels |
-| `pytest` | `8.3.5` | `7.4.0` (RF tests) | Automated checks |
-| `networkx` | Not used | Clustering version not recorded; current account has `3.1` | Louvain fallback graph clustering |
-| `statsmodels` | Not used | Clustering version not recorded; current account has `0.14.0` | Optional clustering regression/statistical analysis |
-| `igraph` | Not used | Version not recorded | Graph representation for Leiden clustering |
-| `leidenalg` | Not used | Version not recorded | Leiden community detection |
-
-The clustering notebook imports `igraph` and `leidenalg` together for Leiden and
-falls back to NetworkX/Louvain if they are unavailable. These are different
-algorithms: reproducing reported Leiden results requires both Leiden packages.
-Their original versions must be confirmed by the clustering author; they are not
-installed in the account inspected for this report. The `statsmodels` section is
-also optional in that notebook. No unrecorded version is presented as a verified
-historical dependency.
-
-### Environment setup and execution
-
-Run the following commands from the repository root. The preprocessing lock file
-includes the complete recorded preprocessing package set, including transitive
-dependencies; analysis files pin their directly required scientific/notebook tools.
-The original clustering environment does not yet have an exact lock file.
-
-**Preprocessing environment:**
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.lock.txt
-```
-
-**CPU random forest environment:**
-
-```bash
-python -m venv .venv-rf
-source .venv-rf/bin/activate
-python -m pip install -r analysis/Thomas/Random_Forest/requirements.txt
-export RF_PYTHON="$VIRTUAL_ENV/bin/python"
-```
-
-**CNN environment:**
-
-```bash
-python -m venv .venv-cnn
-source .venv-cnn/bin/activate
-python -m pip install -r analysis/Thomas/CNN/cnn_requirements.txt
-python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
-export CNN_PYTHON="$VIRTUAL_ENV/bin/python"
-```
-
-CNN training additionally requires an NVIDIA GPU and a compatible driver. The
-recorded CNN run used CUDA 12.8 on an NVIDIA RTX PRO 6000 Blackwell GPU. Random
-forests, logistic regression, and the clustering code use CPUs. Consult each
-analysis README for SLURM resource requests, smoke checks, and full-run commands.
-
-For exact environment details, retain the repository's versioned files:
-
-- [Preprocessing direct requirements](../requirements.txt) and
-  [complete preprocessing lock](../requirements.lock.txt).
-- [CNN requirements](../analysis/Thomas/CNN/cnn_requirements.txt) and
-  [recorded CNN run environment](../analysis/Thomas/CNN/cnn_results/full/environment.json).
-- [Random forest requirements](../analysis/Thomas/Random_Forest/requirements.txt) and
-  [recorded RF run environment](../analysis/Thomas/Random_Forest/results/full/environment.json).
-
-### Render this report
-
-Install the [Quarto command-line tool](https://quarto.org/docs/get-started/) separately
-from Python. From the repository root, render the shareable, self-contained HTML:
-
-```bash
-quarto render final_report/final_report.qmd --to html
-```
-
-This creates `final_report/final_report.html`. Code examples are displayed rather
-than executed during report rendering (`execute.eval: false`); rerun analyses
-through their documented scripts when needed. The bibliography and APA citation
-style are stored beside this report, so reference formatting does not require a
-network connection. Use `[@wagner2020]`, `[@ptbxl2022]`, `[@yang2026]`, or
-`[@agateller2007]` when adding in-text citations. All four supplied references are
-included below even while the draft's analysis sections remain unfilled. The HTML
-format was validated with Quarto 1.11.9.
+| Python package | Version(s) |
+|:--|:--|
+| `numpy` | `1.26.4` |
+| `pandas` | `2.2.3` (preprocessing); `2.1.4` (modeling) |
+| `scipy` | `1.13.1` (preprocessing); `1.11.4` (modeling) |
+| `wfdb` | `4.1.2` |
+| `PyYAML` | `6.0.2` |
+| `matplotlib` | `3.11.2` (preprocessing); `3.8.0` (modeling) |
+| `scikit-learn` | `1.2.2` |
+| `torch` | `2.8.0` |
+| `joblib` | `1.2.0` |
+| `nbclient` | `0.8.0` |
+| `nbformat` | `5.9.2` |
+| `ipykernel` | `6.28.0` |
+| `IPython` | `8.20.0` |
+| `jupyter-client` | `8.6.0` |
+| `pytest` | `8.3.5` (preprocessing) |
+| `networkx` | `3.1 |
+| `statsmodels` | `0.14.0` |
+| `igraph` | Not recorded |
+| `leidenalg` | Not recorded |
 
 ## References {.unnumbered}
 
