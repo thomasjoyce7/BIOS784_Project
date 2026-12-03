@@ -24,7 +24,8 @@ execute:
 
 ## Introduction & Biological Question
 
-An electrocardiogram (ECG) is a noninvasive test that records electrical activity of the heart, aiding in the identification of cardiac conditions. The PTB-XL dataset contains 21,799 clinical 12 lead ECGs, providing 10 second clips of cardiac activity at 100 Hz from 12 different angles per scan (120 seconds total). Upon cardiologist confirmation, each ECG was classified into the 5 appropriate diagnostic superclasses:
+An electrocardiogram (ECG) is a noninvasive test that records electrical activity of the heart, aiding in the identification of cardiac conditions. The PTB-XL dataset contains 21,799 clinical 12 lead ECGs, providing 10 second clips of cardiac activity at 100 Hz from 12 different angles per scan (120 seconds total) [@ptbxl2022; @wagner2020]. 
+Upon cardiologist confirmation, each ECG was classified into the 5 appropriate diagnostic superclasses:
 
 | Diagnostic superclass | Name | Description |
 |:--|:--|:--|
@@ -39,9 +40,17 @@ Given that multiple issues can be present within the same reading, ECGs can be m
 **Biological Question:** Can machine learning improve ECG interpretation and prediction?
 
 
-## Methods
+## Methods Overview
 
+We applied unsupervised learning methods to improve ECG interpretation. More specifically, we used
+K-means and Leiden clustering to identify meaningful patient subgroups in the PTB-XL dataset based on ECG waveform features. 
 
+Supervised learning methods were used for diagnostic superclass prediction. 
+We compared four methods: Binary logistic regression (MI vs. normal), multilabel logistic regression,
+random forest, and 1D convolutional neural networks. 
+
+Additional methodological details for unsupervised and supervised learning are provided in the 
+following subsections, along with sample code and key results. 
 
 ## Clustering Code and Results
 
@@ -102,7 +111,7 @@ val_probs = binary_lr.predict_proba(X_binary_val_scaled)[:, 1]
 We extended the binary classification approach to investigate whether logistic repression could predict the five diagnostic superclasses given in the dataset. 
 Unlike binary classification, the multilabel approach allows each ECG to be associated with multiple diagnostic categories simultaneously, thus providing a more realistic representation of how clinical ECGs are interpreted. 
 
-Using the same 60 ECg-derived statistical features, we trained five independent binary logistic regression classifiers, one for each diagnostic superclass. 
+Using the same 60 ECG-derived statistical features, we trained five independent binary logistic regression classifiers, one for each diagnostic superclass. 
 Each classifier independently estimated the probability of its corresponding diagnosis. 
 
 To investigate the effect of dimensionality reduction on predictive performance, we applied PCA to the standardized ECG features, 
@@ -148,6 +157,11 @@ val_probs = np.column_stack(val_probs)
 
 ### Random Forest
 
+For the random forest method, we used the same 60 ECG features as logistic regression. 
+We trained separate random forest models for each of the five diagnostic superclasses. 
+Each random forest model had 200 decision trees. Additionally, we investigated feature importance using
+impurity-based feature importance. 
+
 **Example Code:** The following Python code chunk from our analysis implements the multilabel random forest
 classifier. It iterates over the five labels and trains a separate random forest model for each label.
 
@@ -175,7 +189,17 @@ validation_auc = roc_auc_score(y_val, val_probs, average="macro")
 
 ![Random forest: held-out test AUROC by diagnostic superclass for ECG-only and ECG plus demographics models, with the change from adding age and sex.](figures/random_forest_test_auroc.png){#fig-random-forest-test-auroc width=100%}
 
+![Random forest: top 15 features ranked by mean training impurity importance across the five binary forests. Correlated features can share importance.](figures/random_forest_feature_impurity_importance.png){#fig-rf-impurity-importance width=100%}
+
+![Random forest: grouped permutation importance for ECG leads and demographics, measured as the decrease in validation macro-AUROC. Error bars show standard deviation across repeats.](figures/random_forest_grouped_permutation_importance.png){#fig-rf-permutation-importance width=100%}
+
 ### 1D Convolutional Neural Network (CNN)
+
+In recent years, a variety of deep learning methods have been applied to cardiovascular diagnostic prediction tasks using ECG data [@yang2026].
+The final supervised learning method we used was 1D convolutional neural networks (CNNs). Unlike logistic regression and random forest,
+CNNs can easily incorporate the full-dimensional ECG waveforms. Thus, we used the full waveform time series data as input to our CNN model
+instead of the lower-dimensional summary features. In addition to evaluating multilabel prediction performance, we also investigated permuation-based
+feature importance for the CNN methods.
 
 **Example code:** The following Python code chunk from our analysis implements the 1D convolutional 
 neural network. The input dimension is (batch size, 12, 1000) since we have 12 leads with 1000 voltage recordings per lead. 
@@ -221,6 +245,10 @@ class ECGCNN(nn.Module):
 
 ![1D CNN: held-out test AUROC by diagnostic superclass for ECG-only and ECG plus demographics models, with the change from adding age and sex.](figures/cnn_test_auroc.png){#fig-cnn-test-auroc width=100%}
 
+![1D CNN: marginal permutation importance for ECG leads and demographics, measured as the decrease in validation macro-AUROC. Error bars show standard deviation across repeats.](figures/cnn_permutation_importance.png){#fig-cnn-permutation-importance width=100%}
+
+When using 
+
 ## Conclusions
 
 ![Multilabel classification: test macro-AUROC for ECG-only and ECG plus age/sex models.](figures/multilabel_test_macro_auroc.png){#fig-multilabel-test-macro-auroc width=100%}
@@ -233,6 +261,10 @@ Through the completion of this project, we have ultimately concluded: yes, machi
 Our analyses allowed us to identify meaningful patterns in cardiac electrical activity and accurately predict cardiac abnormalities.
 
 ## Software and Reproducibility
+
+All of the Python code for preprocessing PTB-XL ECG data and running the full analyses our available in our
+[GitHub repository](https://github.com/thomasjoyce7/BIOS784_Project). Specific Python packages and versions used in
+our project are listed in the table below. 
 
 | Python package | Version(s) |
 |:--|:--|
