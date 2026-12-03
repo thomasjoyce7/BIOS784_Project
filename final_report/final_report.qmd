@@ -1,0 +1,15 @@
+---
+title: "The Heart of Machine Learning"
+subtitle: "Investigating Prediction, Subtypes, and Dimensionality Reduction of ECG Signals"
+author: "Shreya Balaji, Maddie Bonanno, Thomas Joyce, and Shreya Kusumanchi"
+---
+
+## Introduction & Biological Question
+
+## Clustering
+
+## Prediction
+
+## Conclusion
+
+## References
