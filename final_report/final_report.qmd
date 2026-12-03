@@ -35,10 +35,11 @@ Upon cardiologist confirmation, each ECG was classified into the 5 appropriate d
 | CD | conduction disturbance | electrical misfiring in the heart |
 | HYP | hypertrophy | thickening of heart wall, marked by QRS waveform alterations |
 
+![Distribution of ECG recordings across the five diagnostic superclasses.](figures/diagnostic_superclass_distribution.png){#fig-diagnostic-superclass-distribution width=100%}
+
 Given that multiple issues can be present within the same reading, ECGs can be multilabel and fall into several categories. Beyond the waveform data, the PTB-XL dataset provides relevant metadata - such as age and sex - and predefined 80% train, 10% test, 10% validation splits.
 
 **Biological Question:** Can machine learning improve ECG interpretation and prediction?
-
 
 ## Methods Overview
 
@@ -53,6 +54,51 @@ Additional methodological details for unsupervised and supervised learning are p
 following subsections, along with sample code and key results. 
 
 ## Clustering Code and Results
+
+We investigated whether ECG recordings naturally form distinct groups based on their waveform characteristics 
+and whether these groups are associated with cardiac abnormalities and patient demographics. We compared two unsupervised learning methods: k-means and Leiden clustering. 
+
+For each of the 12 ECG leads, we extracted eight statistical features, which resulted in 96 ECG-derived features per recording. 
+These features were standardized before clustering, and PCA was used to visualize the resulting clusters in two dimensions. 
+
+For k-means clustering, we evaluated different numbers of clusters using the silhouette score, which measures how well-separated the clusters are. For Leiden clustering, we constructed a nearest-neighbor graph and varied the resolution parameter to investigate different clustering configurations. 
+k-means achieved its highest silhouette score at k = 2, which suggests that ECG recordings could be separated into two broad groups. Leiden clustering allowed for a more detailed representation of ECG variability, with nine clusters. Then, we further characterized these nine Leiden clusters by examining the distributions of patient demographics (age, sex, weight) and diagnostic superclasses within each cluster. We observed differences in both demographic and diagnostic distributions across clusters, which suggests that cluster membership captures variation associated with both underlying cardiac conditions as well as patient characteristics.  
+
+![K-means silhouette scores for 2–8 clusters using standardized ECG features from the full diagnostic cohort.](figures/clustering_kmeans_silhouette.png){#fig-clustering-kmeans-silhouette width=80%}
+
+Overall, these results suggest that unsupervised learning can help identify meaningful ECG subtypes 
+without relying on predefined diagnostic labels. However, further investigation is needed to determine whether these clusters represent clinically distinct subtypes and whether they could improve diagnostic prediction. 
+
+**Example Code:** The following sample code from our analysis was used for K-means clustering. 
+
+```python
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+
+# Remove recordings with missing or nonfinite feature values.
+features = F.replace([np.inf, -np.inf], np.nan).dropna()
+X_scaled = StandardScaler().fit_transform(features.to_numpy())
+
+cluster_labels, scores = {}, {}
+for k in range(2, 9):
+    cluster_labels[k] = KMeans(
+        n_clusters=k, n_init=20, random_state=42
+    ).fit_predict(X_scaled)
+    scores[k] = silhouette_score(
+        X_scaled, cluster_labels[k],
+        sample_size=min(5000, len(X_scaled)), random_state=42
+    )
+
+best_k = max(scores, key=scores.get)
+features = features.assign(cluster=cluster_labels[best_k])
+print("Silhouette scores:", scores)
+print("Selected number of clusters:", best_k)
+print(features["cluster"].value_counts().sort_index())
+```
+
+Cluster labels identify groups of ECG recordings rather than diagnostic classes. This comparison selected two clusters in our analysis.
 
 ## Prediction Code and Results
 
@@ -118,7 +164,8 @@ To investigate the effect of dimensionality reduction on predictive performance,
 retaining enough principal components to explain at least 95% of the training-set variance. This reduced the feature space from 60 features to 19 principal components, thus corresponding to a 68.4% reduction in dimensionality. Then, we trained a second logistic regression model using these principal components. We also investigated whether PCA could preserve predictive performance when reducing the original 60 features to 40 principal components. Finally, we investigated whether incorporating demographic information such as age and sec could improve classification. Therefore, we added these predictors to the original 60- ECG-derived features, and missing or deidentified age values were imputed using the training-set median. These three models were ultimately evaluated using macro-averaged AUROC, AUPRC, and F1 scores, with equal weight given to each diagnostic superclass. 
 
 The original 60-feature model achieved a macro-AUROC of 0.762, showing moderate predictive performance across the five diagnostic superclasses. 
-Applying PCA reduced dimensionality by 33.3% while preserving nearly all predictive performance, with macro-AUROC decreasing by only 0.0006. This suggests that some of the original ECG-derived features may contain 
+Applying PCA reduced dimensionality by 33.3% while preserving nearly all predictive performance, with macro-AUROC decreasing by only 0.0006. 
+This suggests that some of the original ECG-derived features may contain sufficient signal for diagnostic superclass prediction. 
 
 Lastly, incorporating age and sex improved performance across all three evaluation metrics. 
 Macro-AUROC increased from 0.7617 to 0.7924, macro-AUPRC increased from 0.5516 to 0.5879, and macro-F1 increased from 0.4144 to 0.4770. These results suggest that demographic information provides additional predictive information beyond ECG waveform statistics alone. 
@@ -153,7 +200,7 @@ for i, cls in enumerate(CLASSES):
 val_probs = np.column_stack(val_probs)
 ```
 
-![Multilabel logistic regression: held-out test macro-AUROC, macro-AUPRC, and macro-F1 for ECG-only, PCA, and ECG plus age/sex models. Values are from the saved notebook outputs; F1 uses a 0.5 threshold.](figures/multilabel_logistic_test_performance.png){#fig-multilabel-logistic-test-performance width=100%}
+![Effect of PCA on ECG classification performance: validation AUROC by diagnostic superclass for logistic regression using 60 ECG features and 40 principal components.](figures/multilabel_logistic_pca_comparison.png){#fig-multilabel-logistic-pca-comparison width=100%}
 
 ### Random Forest
 
@@ -172,9 +219,11 @@ import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import roc_auc_score
 
-CLASSES = ["NORM", "MI", "STTC", "CD", "HYP"]
+CLASSES = ["NORM", "MI", "STTC", "CD", "HYP"] # 5 diagnostic superclasses 
 forests, val_probs = {}, []
-for j, label in enumerate(CLASSES):
+
+# Define a for loop to iterate over the classes and fit random forest models
+for j, label in enumerate(CLASSES): 
     forest = RandomForestClassifier(
         **config, n_jobs=4, random_state=784,
         criterion="gini", bootstrap=True
@@ -184,6 +233,8 @@ for j, label in enumerate(CLASSES):
     positive = np.flatnonzero(forest.classes_ == 1)[0]
     val_probs.append(forest.predict_proba(x_val)[:, positive])
 val_probs = np.column_stack(val_probs)
+
+# Calculate the macro AUROC
 validation_auc = roc_auc_score(y_val, val_probs, average="macro")
 ```
 
@@ -247,8 +298,6 @@ class ECGCNN(nn.Module):
 
 ![1D CNN: marginal permutation importance for ECG leads and demographics, measured as the decrease in validation macro-AUROC. Error bars show standard deviation across repeats.](figures/cnn_permutation_importance.png){#fig-cnn-permutation-importance width=100%}
 
-When using 
-
 ## Conclusions
 
 ![Multilabel classification: test macro-AUROC for ECG-only and ECG plus age/sex models.](figures/multilabel_test_macro_auroc.png){#fig-multilabel-test-macro-auroc width=100%}
@@ -263,8 +312,8 @@ Our analyses allowed us to identify meaningful patterns in cardiac electrical ac
 ## Software and Reproducibility
 
 All of the Python code for preprocessing PTB-XL ECG data and running the full analyses our available in our
-[GitHub repository](https://github.com/thomasjoyce7/BIOS784_Project). Specific Python packages and versions used in
-our project are listed in the table below. 
+[GitHub repository](https://github.com/thomasjoyce7/BIOS784_Project). We used Codex to help us write the code for this project.
+Specific Python packages and versions used in our project are listed in the table below. 
 
 | Python package | Version(s) |
 |:--|:--|
