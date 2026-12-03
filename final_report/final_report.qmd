@@ -20,58 +20,100 @@ nocite: |
   @*
 execute:
   eval: false
+editor: 
+  markdown: 
+    wrap: 72
 ---
 
 ## Introduction & Biological Question
 
-An electrocardiogram (ECG) is a noninvasive test that records electrical activity of the heart, aiding in the identification of cardiac conditions. The PTB-XL dataset contains 21,799 clinical 12 lead ECGs, providing 10 second clips of cardiac activity at 100 Hz from 12 different angles per scan (120 seconds total) [@ptbxl2022; @wagner2020]. 
-Upon cardiologist confirmation, each ECG was classified into the 5 appropriate diagnostic superclasses:
+An electrocardiogram (ECG) is a noninvasive test that records electrical
+activity of the heart, aiding in the identification of cardiac
+conditions. The PTB-XL dataset contains 21,799 clinical 12 lead ECGs,
+providing 10 second clips of cardiac activity at 100 Hz from 12
+different angles per scan (120 seconds total) [@ptbxl2022; @wagner2020].
+Upon cardiologist confirmation, each ECG was classified into the 5
+appropriate diagnostic superclasses:
 
 | Diagnostic superclass | Name | Description |
-|:--|:--|:--|
+|:-----------------------|:-----------------------|:-----------------------|
 | NORM | normal | healthy and waveforms within expected ranges |
 | MI | myocardial infarction | evidence of a heart attack |
 | STTC | ST/T Change | alterations in ventricular polarization (i.e. waveform changes between S and T wave) |
 | CD | conduction disturbance | electrical misfiring in the heart |
 | HYP | hypertrophy | thickening of heart wall, marked by QRS waveform alterations |
 
-![Distribution of ECG recordings across the five diagnostic superclasses.](figures/diagnostic_superclass_distribution.png){#fig-diagnostic-superclass-distribution width=100%}
+![Distribution of ECG recordings across the five diagnostic
+superclasses.](figures/diagnostic_superclass_distribution.png){#fig-diagnostic-superclass-distribution
+width="100%"}
 
-Given that multiple issues can be present within the same reading, ECGs can be multilabel and fall into several categories. Beyond the waveform data, the PTB-XL dataset provides relevant metadata - such as age and sex - and predefined 80% train, 10% test, 10% validation splits.
+Given that multiple issues can be present within the same reading, ECGs
+can be multilabel and fall into several categories. Beyond the waveform
+data, the PTB-XL dataset provides relevant metadata - such as age and
+sex - and predefined 80% train, 10% test, 10% validation splits.
 
-**Biological Question:** Can machine learning improve ECG interpretation and prediction?
+**Biological Question:** Can machine learning improve ECG interpretation
+and prediction?
 
 ## Methods Overview
 
-We applied unsupervised learning methods to improve ECG interpretation. More specifically, we used
-K-means and Leiden clustering to identify meaningful patient subgroups in the PTB-XL dataset based on ECG waveform features. 
+We applied unsupervised learning methods to improve ECG interpretation.
+More specifically, we used K-means and Leiden clustering to identify
+meaningful patient subgroups in the PTB-XL dataset based on ECG waveform
+features.
 
-Supervised learning methods were used for diagnostic superclass prediction. 
-We compared four methods: Binary logistic regression (MI vs. normal), multilabel logistic regression,
-random forest, and 1D convolutional neural networks. 
+Supervised learning methods were used for diagnostic superclass
+prediction. We compared four methods: Binary logistic regression (MI vs.
+normal), multilabel logistic regression, random forest, and 1D
+convolutional neural networks.
 
-Additional methodological details for unsupervised and supervised learning are provided in the 
-following subsections, along with sample code and key results. 
+Additional methodological details for unsupervised and supervised
+learning are provided in the following subsections, along with sample
+code and key results.
 
 ## Clustering Code and Results
 
-We investigated whether ECG recordings naturally form distinct groups based on their waveform characteristics 
-and whether these groups are associated with cardiac abnormalities and patient demographics. We compared two unsupervised learning methods: k-means and Leiden clustering. 
+We investigated whether ECG recordings naturally form distinct groups
+based on their waveform characteristics and whether these groups are
+associated with cardiac abnormalities and patient demographics. We
+compared two unsupervised learning methods: k-means and Leiden
+clustering.
 
-For each of the 12 ECG leads, we extracted eight statistical features, which resulted in 96 ECG-derived features per recording. 
-These features were standardized before clustering, and PCA was used to visualize the resulting clusters in two dimensions. 
+For each of the 12 ECG leads, we extracted eight statistical features,
+which resulted in 96 ECG-derived features per recording. These features
+were standardized before clustering, and PCA was used to visualize the
+resulting clusters in two dimensions.
 
-For k-means clustering, we evaluated different numbers of clusters using the silhouette score, which measures how well-separated the clusters are. For Leiden clustering, we constructed a nearest-neighbor graph and varied the resolution parameter to investigate different clustering configurations. 
-k-means achieved its highest silhouette score at k = 2, which suggests that ECG recordings could be separated into two broad groups. Leiden clustering allowed for a more detailed representation of ECG variability, with nine clusters. Then, we further characterized these nine Leiden clusters by examining the distributions of patient demographics (age, sex, weight) and diagnostic superclasses within each cluster. We observed differences in both demographic and diagnostic distributions across clusters, which suggests that cluster membership captures variation associated with both underlying cardiac conditions as well as patient characteristics.  
+For k-means clustering, we evaluated different numbers of clusters using
+the silhouette score, which measures how well-separated the clusters
+are. For Leiden clustering, we constructed a nearest-neighbor graph and
+varied the resolution parameter to investigate different clustering
+configurations. k-means achieved its highest silhouette score at k = 2,
+which suggests that ECG recordings could be separated into two broad
+groups. Leiden clustering allowed for a more detailed representation of
+ECG variability, with nine clusters. Then, we further characterized
+these nine Leiden clusters by examining the distributions of patient
+demographics (age, sex, weight) and diagnostic superclasses within each
+cluster. We observed differences in both demographic and diagnostic
+distributions across clusters, which suggests that cluster membership
+captures variation associated with both underlying cardiac conditions as
+well as patient characteristics.
 
-![K-means silhouette scores for 2–8 clusters using standardized ECG features from the full diagnostic cohort.](figures/clustering_kmeans_silhouette.png){#fig-clustering-kmeans-silhouette width=80%}
+![K-means silhouette scores for 2–8 clusters using standardized ECG
+features from the full diagnostic
+cohort.](figures/clustering_kmeans_silhouette.png){#fig-clustering-kmeans-silhouette
+width="80%"}
 
-Overall, these results suggest that unsupervised learning can help identify meaningful ECG subtypes 
-without relying on predefined diagnostic labels. However, further investigation is needed to determine whether these clusters represent clinically distinct subtypes and whether they could improve diagnostic prediction. 
+Overall, these results suggest that unsupervised learning can help
+identify meaningful ECG subtypes without relying on predefined
+diagnostic labels. However, further investigation is needed to determine
+whether these clusters represent clinically distinct subtypes and
+whether they could improve diagnostic prediction.
 
-**Example Code:** The following sample code from our analysis was used for K-means clustering. 
+**Example Code:** The following sample code from our analysis was used
+for K-means clustering.
 
-```python
+``` python
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
@@ -98,36 +140,119 @@ print("Selected number of clusters:", best_k)
 print(features["cluster"].value_counts().sort_index())
 ```
 
-Cluster labels identify groups of ECG recordings rather than diagnostic classes. This comparison selected two clusters in our analysis.
+Cluster labels identify groups of ECG recordings rather than diagnostic
+classes. This comparison selected two clusters in our analysis.
+
+**Example Code:** The following sample code from our analysis was used
+for Leiden clustering. It runs multiple resolutions.
+
+```{python}
+import os
+import itertools
+import numpy as np
+import igraph as ig
+import leidenalg
+from sklearn.decomposition import PCA
+from sklearn.neighbors import kneighbors_graph
+from sklearn.metrics import adjusted_rand_score, silhouette_score
+
+# --- Parameters ---
+USE_PCA_FEATURES = False
+PCA_VARIANCE = 0.95
+N_NEIGHBORS = 15
+RESOLUTIONS = [0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1.2]
+SEEDS = [1, 2, 3, 4, 5]
+MIN_EDGE_FRAC = 0.05
+SEED = 42
+
+os.makedirs(OUT, exist_ok=True)
+
+# 1. Prepare features & Adjacency Matrix
+if USE_PCA_FEATURES:
+    X_cluster = PCA(n_components=PCA_VARIANCE, random_state=SEED).fit_transform(X)
+else:
+    X_cluster = X
+
+# Build symmetric weighted KNN graph 
+knn = kneighbors_graph(X_cluster, n_neighbors=N_NEIGHBORS, mode="distance", include_self=False)
+
+# 2. Build weighted igraph object
+src, tgt = A.nonzero()
+mask = src < tgt
+edges = list(zip(src[mask], tgt[mask]))
+weights = A[src[mask], tgt[mask]].A1  # .A1 flattens scipy sparse matrix slice to 1D array
+
+g = ig.Graph(n=A.shape[0], edges=edges, directed=False)
+g.es["weight"] = weights
+
+# 3. Fixed cluster function accepting both resolution and seed
+def cluster(res, seed):
+    part = leidenalg.find_partition(
+        g,
+        leidenalg.RBConfigurationVertexPartition,
+        weights="weight",  
+        resolution_parameter=res,
+        seed=seed
+    )
+    return np.array(part.membership)
+
+# 4. Run clustering across resolutions and seeds
+method = "Leiden"
+labs_by_res, stab_rows = {}, []
+
+for res in RESOLUTIONS:
+    runs = [cluster(res, s) for s in SEEDS]
+    labs_by_res[res] = runs[0]
+    
+    n_cl = [len(set(r)) for r in runs]
+    aris = [adjusted_rand_score(a, b) for a, b in itertools.combinations(runs, 2)]
+    
+    sil = (
+        silhouette_score(X_cluster, runs[0], sample_size=min(5000, len(X_cluster)), random_state=SEED)
+        if n_cl[0] > 1 else np.nan
+    )
+    
+```
 
 ## Prediction Code and Results
 
-### Logistic Regression 
+### Logistic Regression
 
-We investigated whether using logistic regression could distinguish normal ECG recordings (NORM) from recordings 
-exhibiting myocardial infarction abnormalities (MI). We also investigated whether dimensionality reduction using
-principal component analysis (PCA) could preserve predictive performance while reducing the number of input features. 
-For each of the 12 ECG leads, we extracted five statistical features: mean, standard deviation, minimum, maximum, and root mean square (RMS). 
-This resulted in 60 ECG-derived features per recording, which provided a compact representation of the original 12,000 waveform measurements. 
+We investigated whether using logistic regression could distinguish
+normal ECG recordings (NORM) from recordings exhibiting myocardial
+infarction abnormalities (MI). We also investigated whether
+dimensionality reduction using principal component analysis (PCA) could
+preserve predictive performance while reducing the number of input
+features. For each of the 12 ECG leads, we extracted five statistical
+features: mean, standard deviation, minimum, maximum, and root mean
+square (RMS). This resulted in 60 ECG-derived features per recording,
+which provided a compact representation of the original 12,000 waveform
+measurements.
 
 #### Binary Logistic Regression
 
-For binary classification, we included only ECG recordings labeled as NORM but not MI, or MI but not NORM. 
-We assigned a binary label of 0 to the NORM recordings and 1 to the MI recordings. 
-The 60 ECG-derived features were standardized using the mean and standard deviation of the training data, 
-and we then trained a logistic regression model to predict the probability of an ECG belonging to the MI category. 
+For binary classification, we included only ECG recordings labeled as
+NORM but not MI, or MI but not NORM. We assigned a binary label of 0 to
+the NORM recordings and 1 to the MI recordings. The 60 ECG-derived
+features were standardized using the mean and standard deviation of the
+training data, and we then trained a logistic regression model to
+predict the probability of an ECG belonging to the MI category.
 
-To investigate the effect of dimensionality reduction on predictive performance, 
-we applied PCA to the standardized ECG features, retaining enough principal components 
-to explain at least 95% of the training-set variance. This reduced the feature space from 
-60 features to 19 principal components, thus corresponding to a 68.4% reduction in dimensionality. 
-Then, we trained a second logistic regression model using these principal components. 
+To investigate the effect of dimensionality reduction on predictive
+performance, we applied PCA to the standardized ECG features, retaining
+enough principal components to explain at least 95% of the training-set
+variance. This reduced the feature space from 60 features to 19
+principal components, thus corresponding to a 68.4% reduction in
+dimensionality. Then, we trained a second logistic regression model
+using these principal components.
 
-We evaluated both models on the held-out test set using AUROC, AUPRC, accuracy, F1 score, sensitivity, and specificity to determine whether 
-dimensionality reduction substantially affected predictive performance. 
+We evaluated both models on the held-out test set using AUROC, AUPRC,
+accuracy, F1 score, sensitivity, and specificity to determine whether
+dimensionality reduction substantially affected predictive performance.
 
-**Example Code:** The following Python code from our analysis implements binary logistic regression for predicting
-normal vs. MI ECGs using 60 ECG features.  
+**Example Code:** The following Python code from our analysis implements
+binary logistic regression for predicting normal vs. MI ECGs using 60
+ECG features.
 
 ```{python}
 #| label: binary-logistic-regression
@@ -150,30 +275,66 @@ binary_lr.fit(X_binary_train_scaled, y_binary_train)
 val_probs = binary_lr.predict_proba(X_binary_val_scaled)[:, 1]
 ```
 
-![Binary logistic regression: held-out test ROC curves for the original 60 ECG features and 19 principal components.](figures/binary_logistic_test_roc.png){#fig-binary-logistic-test-roc width=100%}
+![Binary logistic regression: held-out test ROC curves for the original
+60 ECG features and 19 principal
+components.](figures/binary_logistic_test_roc.png){#fig-binary-logistic-test-roc
+width="100%"}
 
 ### Multilabel Logistic Regression
 
-We extended the binary classification approach to investigate whether logistic repression could predict the five diagnostic superclasses given in the dataset. 
-Unlike binary classification, the multilabel approach allows each ECG to be associated with multiple diagnostic categories simultaneously, thus providing a more realistic representation of how clinical ECGs are interpreted. 
+We extended the binary classification approach to investigate whether
+logistic repression could predict the five diagnostic superclasses given
+in the dataset. Unlike binary classification, the multilabel approach
+allows each ECG to be associated with multiple diagnostic categories
+simultaneously, thus providing a more realistic representation of how
+clinical ECGs are interpreted.
 
-Using the same 60 ECG-derived statistical features, we trained five independent binary logistic regression classifiers, one for each diagnostic superclass. 
-Each classifier independently estimated the probability of its corresponding diagnosis. 
+Using the same 60 ECG-derived statistical features, we trained five
+independent binary logistic regression classifiers, one for each
+diagnostic superclass. Each classifier independently estimated the
+probability of its corresponding diagnosis.
 
-To investigate the effect of dimensionality reduction on predictive performance, we applied PCA to the standardized ECG features, 
-retaining enough principal components to explain at least 95% of the training-set variance. This reduced the feature space from 60 features to 19 principal components, thus corresponding to a 68.4% reduction in dimensionality. Then, we trained a second logistic regression model using these principal components. We also investigated whether PCA could preserve predictive performance when reducing the original 60 features to 40 principal components. Finally, we investigated whether incorporating demographic information such as age and sec could improve classification. Therefore, we added these predictors to the original 60- ECG-derived features, and missing or deidentified age values were imputed using the training-set median. These three models were ultimately evaluated using macro-averaged AUROC, AUPRC, and F1 scores, with equal weight given to each diagnostic superclass. 
+To investigate the effect of dimensionality reduction on predictive
+performance, we applied PCA to the standardized ECG features, retaining
+enough principal components to explain at least 95% of the training-set
+variance. This reduced the feature space from 60 features to 19
+principal components, thus corresponding to a 68.4% reduction in
+dimensionality. Then, we trained a second logistic regression model
+using these principal components. We also investigated whether PCA could
+preserve predictive performance when reducing the original 60 features
+to 40 principal components. Finally, we investigated whether
+incorporating demographic information such as age and sec could improve
+classification. Therefore, we added these predictors to the original 60-
+ECG-derived features, and missing or deidentified age values were
+imputed using the training-set median. These three models were
+ultimately evaluated using macro-averaged AUROC, AUPRC, and F1 scores,
+with equal weight given to each diagnostic superclass.
 
-The original 60-feature model achieved a macro-AUROC of 0.762, showing moderate predictive performance across the five diagnostic superclasses. 
-Applying PCA reduced dimensionality by 33.3% while preserving nearly all predictive performance, with macro-AUROC decreasing by only 0.0006. 
-This suggests that some of the original ECG-derived features may contain sufficient signal for diagnostic superclass prediction. 
+The original 60-feature model achieved a macro-AUROC of 0.762, showing
+moderate predictive performance across the five diagnostic superclasses.
+Applying PCA reduced dimensionality by 33.3% while preserving nearly all
+predictive performance, with macro-AUROC decreasing by only 0.0006. This
+suggests that some of the original ECG-derived features may contain
+sufficient signal for diagnostic superclass prediction.
 
-Lastly, incorporating age and sex improved performance across all three evaluation metrics. 
-Macro-AUROC increased from 0.7617 to 0.7924, macro-AUPRC increased from 0.5516 to 0.5879, and macro-F1 increased from 0.4144 to 0.4770. These results suggest that demographic information provides additional predictive information beyond ECG waveform statistics alone. 
+Lastly, incorporating age and sex improved performance across all three
+evaluation metrics. Macro-AUROC increased from 0.7617 to 0.7924,
+macro-AUPRC increased from 0.5516 to 0.5879, and macro-F1 increased from
+0.4144 to 0.4770. These results suggest that demographic information
+provides additional predictive information beyond ECG waveform
+statistics alone.
 
-Both binary and multilabel logistic regression showed that ECG-derived statistical features contain meaningful diagnostic information. PCA substantially reduced dimensionality while preserving most predictive performance, and incorporating age and sex further improved multilabel classification. However, these models do not explicitly capture temporal waveform patterns, which motivates the investigation of more complex approaches such as random forest and convolutional neural networks.
+Both binary and multilabel logistic regression showed that ECG-derived
+statistical features contain meaningful diagnostic information. PCA
+substantially reduced dimensionality while preserving most predictive
+performance, and incorporating age and sex further improved multilabel
+classification. However, these models do not explicitly capture temporal
+waveform patterns, which motivates the investigation of more complex
+approaches such as random forest and convolutional neural networks.
 
-**Example Code:** The following Python code from our analysis implements fits an independent binary 
-classifier for each of the five diagnostic superclasses using 60 ECG features. 
+**Example Code:** The following Python code from our analysis implements
+fits an independent binary classifier for each of the five diagnostic
+superclasses using 60 ECG features.
 
 ```{python}
 #| label: multilabel-logistic-regression
@@ -200,17 +361,23 @@ for i, cls in enumerate(CLASSES):
 val_probs = np.column_stack(val_probs)
 ```
 
-![Effect of PCA on ECG classification performance: validation AUROC by diagnostic superclass for logistic regression using 60 ECG features and 40 principal components.](figures/multilabel_logistic_pca_comparison.png){#fig-multilabel-logistic-pca-comparison width=100%}
+![Effect of PCA on ECG classification performance: validation AUROC by
+diagnostic superclass for logistic regression using 60 ECG features and
+40 principal
+components.](figures/multilabel_logistic_pca_comparison.png){#fig-multilabel-logistic-pca-comparison
+width="100%"}
 
 ### Random Forest
 
-For the random forest method, we used the same 60 ECG features as logistic regression. 
-We trained separate random forest models for each of the five diagnostic superclasses. 
-Each random forest model had 200 decision trees. Additionally, we investigated feature importance using
-impurity-based feature importance. 
+For the random forest method, we used the same 60 ECG features as
+logistic regression. We trained separate random forest models for each
+of the five diagnostic superclasses. Each random forest model had 200
+decision trees. Additionally, we investigated feature importance using
+impurity-based feature importance.
 
-**Example Code:** The following Python code chunk from our analysis implements the multilabel random forest
-classifier. It iterates over the five labels and trains a separate random forest model for each label.
+**Example Code:** The following Python code chunk from our analysis
+implements the multilabel random forest classifier. It iterates over the
+five labels and trains a separate random forest model for each label.
 
 ```{python}
 #| label: random-forest
@@ -238,27 +405,47 @@ val_probs = np.column_stack(val_probs)
 validation_auc = roc_auc_score(y_val, val_probs, average="macro")
 ```
 
-![Random forest: held-out test AUROC by diagnostic superclass for ECG-only and ECG plus demographics models, with the change from adding age and sex.](figures/random_forest_test_auroc.png){#fig-random-forest-test-auroc width=100%}
+![Random forest: held-out test AUROC by diagnostic superclass for
+ECG-only and ECG plus demographics models, with the change from adding
+age and
+sex.](figures/random_forest_test_auroc.png){#fig-random-forest-test-auroc
+width="100%"}
 
-![Random forest: top 15 features ranked by mean training impurity importance across the five binary forests. Correlated features can share importance.](figures/random_forest_feature_impurity_importance.png){#fig-rf-impurity-importance width=100%}
+![Random forest: top 15 features ranked by mean training impurity
+importance across the five binary forests. Correlated features can share
+importance.](figures/random_forest_feature_impurity_importance.png){#fig-rf-impurity-importance
+width="100%"}
 
-![Random forest: grouped permutation importance for ECG leads and demographics, measured as the decrease in validation macro-AUROC. Error bars show standard deviation across repeats.](figures/random_forest_grouped_permutation_importance.png){#fig-rf-permutation-importance width=100%}
+![Random forest: grouped permutation importance for ECG leads and
+demographics, measured as the decrease in validation macro-AUROC. Error
+bars show standard deviation across
+repeats.](figures/random_forest_grouped_permutation_importance.png){#fig-rf-permutation-importance
+width="100%"}
 
 ### 1D Convolutional Neural Network (CNN)
 
-In recent years, a variety of deep learning methods have been applied to cardiovascular diagnostic prediction tasks using ECG data [@yang2026].
-The final supervised learning method we used was 1D convolutional neural networks (CNNs). Unlike logistic regression and random forest,
-CNNs can easily incorporate the full-dimensional ECG waveforms. Thus, we used the full waveform time series data as input to our CNN model
-instead of the lower-dimensional summary features. In addition to evaluating multilabel prediction performance, we also investigated permuation-based
-feature importance for the CNN methods.
+In recent years, a variety of deep learning methods have been applied to
+cardiovascular diagnostic prediction tasks using ECG data [@yang2026].
+The final supervised learning method we used was 1D convolutional neural
+networks (CNNs). Unlike logistic regression and random forest, CNNs can
+easily incorporate the full-dimensional ECG waveforms. Thus, we used the
+full waveform time series data as input to our CNN model instead of the
+lower-dimensional summary features. In addition to evaluating multilabel
+prediction performance, we also investigated permuation-based feature
+importance for the CNN methods.
 
-**Example code:** The following Python code chunk from our analysis implements the 1D convolutional 
-neural network. The input dimension is (batch size, 12, 1000) since we have 12 leads with 1000 voltage recordings per lead. 
-We define a class that inherits the neural network module in PyTorch. The core function has four convolutional layers 
-for feature extraction; the number of channels increases at each CNN layer to extract ECG waveform features. 
-Batch normalization stabilizes training, ReLU activations in each block introduce non-linearity, and max pooling of 2 reduces 
-the time dimension. After global average pooling and flattening, we optionally concatenate demographics and pass this vector 
-through a fully connected neural network and classification head to obtain the final diagnostic class logits. 
+**Example code:** The following Python code chunk from our analysis
+implements the 1D convolutional neural network. The input dimension is
+(batch size, 12, 1000) since we have 12 leads with 1000 voltage
+recordings per lead. We define a class that inherits the neural network
+module in PyTorch. The core function has four convolutional layers for
+feature extraction; the number of channels increases at each CNN layer
+to extract ECG waveform features. Batch normalization stabilizes
+training, ReLU activations in each block introduce non-linearity, and
+max pooling of 2 reduces the time dimension. After global average
+pooling and flattening, we optionally concatenate demographics and pass
+this vector through a fully connected neural network and classification
+head to obtain the final diagnostic class logits.
 
 ```{python}
 #| label: one-dimensional-cnn
@@ -294,46 +481,62 @@ class ECGCNN(nn.Module):
         return self.head(features)
 ```
 
-![1D CNN: held-out test AUROC by diagnostic superclass for ECG-only and ECG plus demographics models, with the change from adding age and sex.](figures/cnn_test_auroc.png){#fig-cnn-test-auroc width=100%}
+![1D CNN: held-out test AUROC by diagnostic superclass for ECG-only and
+ECG plus demographics models, with the change from adding age and
+sex.](figures/cnn_test_auroc.png){#fig-cnn-test-auroc width="100%"}
 
-![1D CNN: marginal permutation importance for ECG leads and demographics, measured as the decrease in validation macro-AUROC. Error bars show standard deviation across repeats.](figures/cnn_permutation_importance.png){#fig-cnn-permutation-importance width=100%}
+![1D CNN: marginal permutation importance for ECG leads and
+demographics, measured as the decrease in validation macro-AUROC. Error
+bars show standard deviation across
+repeats.](figures/cnn_permutation_importance.png){#fig-cnn-permutation-importance
+width="100%"}
 
 ## Conclusions
 
-![Multilabel classification: test macro-AUROC for ECG-only and ECG plus age/sex models.](figures/multilabel_test_macro_auroc.png){#fig-multilabel-test-macro-auroc width=100%}
+![Multilabel classification: test macro-AUROC for ECG-only and ECG plus
+age/sex
+models.](figures/multilabel_test_macro_auroc.png){#fig-multilabel-test-macro-auroc
+width="100%"}
 
-Across all supervised learning methods, 1D CNN had the best overall performance. For each applicable method, adding age+sex had a minimal, positive impact on macro-AUROC.
-Each method performed better than random chance, but PCA + logistic regression technically came in last. We have concluded that if you have the proper resources, 
-CNN could be a great option for processing ECG data. However, if you lack space and want something more straightforward, random forest is an excellent choice.
+Across all supervised learning methods, 1D CNN had the best overall
+performance. For each applicable method, adding age+sex had a minimal,
+positive impact on macro-AUROC. Each method performed better than random
+chance, but PCA + logistic regression technically came in last. We have
+concluded that if you have the proper resources, CNN could be a great
+option for processing ECG data. However, if you lack space and want
+something more straightforward, random forest is an excellent choice.
 
-Through the completion of this project, we have ultimately concluded: yes, machine learning can be helpful in ECG interpretation. 
-Our analyses allowed us to identify meaningful patterns in cardiac electrical activity and accurately predict cardiac abnormalities.
+Through the completion of this project, we have ultimately concluded:
+yes, machine learning can be helpful in ECG interpretation. Our analyses
+allowed us to identify meaningful patterns in cardiac electrical
+activity and accurately predict cardiac abnormalities.
 
 ## Software and Reproducibility
 
-All of the Python code for preprocessing PTB-XL ECG data and running the full analyses our available in our
-[GitHub repository](https://github.com/thomasjoyce7/BIOS784_Project). We used Codex to help us write the code for this project.
-Specific Python packages and versions used in our project are listed in the table below. 
+All of the Python code for preprocessing PTB-XL ECG data and running the
+full analyses our available in our [GitHub
+repository](https://github.com/thomasjoyce7/BIOS784_Project). We used
+Codex to help us write the code for this project. Specific Python
+packages and versions used in our project are listed in the table below.
 
-| Python package | Version(s) |
-|:--|:--|
-| `numpy` | `1.26.4` |
-| `pandas` | `2.2.3` (preprocessing); `2.1.4` (modeling) |
-| `scipy` | `1.13.1` (preprocessing); `1.11.4` (modeling) |
-| `wfdb` | `4.1.2` |
-| `PyYAML` | `6.0.2` |
-| `matplotlib` | `3.11.2` (preprocessing); `3.8.0` (modeling) |
-| `scikit-learn` | `1.2.2` |
-| `torch` | `2.8.0` |
-| `joblib` | `1.2.0` |
-| `nbclient` | `0.8.0` |
-| `nbformat` | `5.9.2` |
-| `ipykernel` | `6.28.0` |
-| `IPython` | `8.20.0` |
-| `jupyter-client` | `8.6.0` |
-| `pytest` | `8.3.5` (preprocessing) |
-| `networkx` | `3.1 |
-| `statsmodels` | `0.14.0` |
+| Python package   | Version(s)                                    |
+|:-----------------|:----------------------------------------------|
+| `numpy`          | `1.26.4`                                      |
+| `pandas`         | `2.2.3` (preprocessing); `2.1.4` (modeling)   |
+| `scipy`          | `1.13.1` (preprocessing); `1.11.4` (modeling) |
+| `wfdb`           | `4.1.2`                                       |
+| `PyYAML`         | `6.0.2`                                       |
+| `matplotlib`     | `3.11.2` (preprocessing); `3.8.0` (modeling)  |
+| `scikit-learn`   | `1.2.2`                                       |
+| `torch`          | `2.8.0`                                       |
+| `joblib`         | `1.2.0`                                       |
+| `nbclient`       | `0.8.0`                                       |
+| `nbformat`       | `5.9.2`                                       |
+| `ipykernel`      | `6.28.0`                                      |
+| `IPython`        | `8.20.0`                                      |
+| `jupyter-client` | `8.6.0`                                       |
+| `pytest`         | `8.3.5` (preprocessing)                       |
+| `networkx`       | `3.1 | |`statsmodels`|`0.14.0\`               |
 
 ## References {.unnumbered}
 
