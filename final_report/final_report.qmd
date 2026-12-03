@@ -9,7 +9,7 @@ format:
       - report.scss
     toc: true
     toc-depth: 3
-    code-fold: true
+    code-fold: false
     code-copy: true
     embed-resources: true
     lang: en
@@ -26,7 +26,6 @@ execute:
 
 An electrocardiogram (ECG) is a noninvasive test that records electrical activity of the heart, aiding in the identification of cardiac conditions. The PTB-XL dataset contains 21,799 clinical 12 lead ECGs, providing 10 second clips of cardiac activity at 100 Hz from 12 different angles per scan (120 seconds total). Upon cardiologist confirmation, each ECG was classified into the 5 appropriate diagnostic superclasses:
 
-
 | Diagnostic superclass | Name | Description |
 |:--|:--|:--|
 | NORM | normal | healthy and waveforms within expected ranges |
@@ -41,6 +40,8 @@ Given that multiple issues can be present within the same reading, ECGs can be m
 
 
 ## Methods
+
+
 
 ## Clustering Code and Results
 
@@ -94,6 +95,8 @@ binary_lr.fit(X_binary_train_scaled, y_binary_train)
 val_probs = binary_lr.predict_proba(X_binary_val_scaled)[:, 1]
 ```
 
+![Binary logistic regression: held-out test ROC curves for the original 60 ECG features and 19 principal components.](figures/binary_logistic_test_roc.png){#fig-binary-logistic-test-roc width=100%}
+
 ### Multilabel Logistic Regression
 
 We extended the binary classification approach to investigate whether logistic repression could predict the five diagnostic superclasses given in the dataset. 
@@ -110,8 +113,6 @@ Applying PCA reduced dimensionality by 33.3% while preserving nearly all predict
 
 Lastly, incorporating age and sex improved performance across all three evaluation metrics. 
 Macro-AUROC increased from 0.7617 to 0.7924, macro-AUPRC increased from 0.5516 to 0.5879, and macro-F1 increased from 0.4144 to 0.4770. These results suggest that demographic information provides additional predictive information beyond ECG waveform statistics alone. 
-
-{insert code chunk and plot} 
 
 Both binary and multilabel logistic regression showed that ECG-derived statistical features contain meaningful diagnostic information. PCA substantially reduced dimensionality while preserving most predictive performance, and incorporating age and sex further improved multilabel classification. However, these models do not explicitly capture temporal waveform patterns, which motivates the investigation of more complex approaches such as random forest and convolutional neural networks.
 
@@ -143,6 +144,8 @@ for i, cls in enumerate(CLASSES):
 val_probs = np.column_stack(val_probs)
 ```
 
+![Multilabel logistic regression: held-out test macro-AUROC, macro-AUPRC, and macro-F1 for ECG-only, PCA, and ECG plus age/sex models. Values are from the saved notebook outputs; F1 uses a 0.5 threshold.](figures/multilabel_logistic_test_performance.png){#fig-multilabel-logistic-test-performance width=100%}
+
 ### Random Forest
 
 **Example Code:** The following Python code chunk from our analysis implements the multilabel random forest
@@ -169,6 +172,8 @@ for j, label in enumerate(CLASSES):
 val_probs = np.column_stack(val_probs)
 validation_auc = roc_auc_score(y_val, val_probs, average="macro")
 ```
+
+![Random forest: held-out test AUROC by diagnostic superclass for ECG-only and ECG plus demographics models, with the change from adding age and sex.](figures/random_forest_test_auroc.png){#fig-random-forest-test-auroc width=100%}
 
 ### 1D Convolutional Neural Network (CNN)
 
@@ -214,6 +219,8 @@ class ECGCNN(nn.Module):
         return self.head(features)
 ```
 
+![1D CNN: held-out test AUROC by diagnostic superclass for ECG-only and ECG plus demographics models, with the change from adding age and sex.](figures/cnn_test_auroc.png){#fig-cnn-test-auroc width=100%}
+
 ## Conclusions
 
 ![Multilabel classification: test macro-AUROC for ECG-only and ECG plus age/sex models.](figures/multilabel_test_macro_auroc.png){#fig-multilabel-test-macro-auroc width=100%}
@@ -246,8 +253,6 @@ Our analyses allowed us to identify meaningful patterns in cardiac electrical ac
 | `pytest` | `8.3.5` (preprocessing) |
 | `networkx` | `3.1 |
 | `statsmodels` | `0.14.0` |
-| `igraph` | Not recorded |
-| `leidenalg` | Not recorded |
 
 ## References {.unnumbered}
 
