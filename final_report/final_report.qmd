@@ -37,7 +37,7 @@ Upon cardiologist confirmation, each ECG was classified into the 5 appropriate d
 
 ![Distribution of ECG recordings across the five diagnostic superclasses.](figures/diagnostic_superclass_distribution.png){#fig-diagnostic-superclass-distribution width=100%}
 
-Given that multiple issues can be present within the same reading, ECGs can be multilabel and fall into several categories. Beyond the waveform data, the PTB-XL dataset provides relevant metadata - such as age and sex - and predefined 80% train, 10% test, 10% validation splits.
+Given that multiple issues can be present within the same reading, ECGs can be multilabel and fall into several categories. Beyond the waveform data, the PTB-XL dataset provides relevant metadata - such as age and sex - and predefined 80% train, 10% test, 10% validation splits, which we used for predictive modeling.
 
 **Biological Question:** Can machine learning improve ECG interpretation and prediction?
 
@@ -51,9 +51,9 @@ We compared four methods: Binary logistic regression (MI vs. normal), multilabel
 random forest, and 1D convolutional neural networks. 
 
 Additional methodological details for unsupervised and supervised learning are provided in the 
-following subsections, along with sample code and key results. 
+following subsections, along with key results and sample code.
 
-## Clustering Code and Results
+## Clustering Results and Sample Code
 
 We investigated whether ECG recordings naturally form distinct groups based on their waveform characteristics 
 and whether these groups are associated with cardiac abnormalities and patient demographics. We compared two unsupervised learning methods: k-means and Leiden clustering. 
@@ -172,7 +172,7 @@ for res in RESOLUTIONS:
     
 ```
 
-## Prediction Code and Results
+## Prediction Results and Sample Code
 
 ### Logistic Regression 
 
@@ -198,7 +198,7 @@ Then, we trained a second logistic regression model using these principal compon
 We evaluated both models on the held-out test set using AUROC, AUPRC, accuracy, F1 score, sensitivity, and specificity to determine whether 
 dimensionality reduction substantially affected predictive performance.
 
-![Binary logistic regression: held-out test ROC curves for the original 60 ECG features and 19 principal components.](figures/binary_logistic_test_roc.png){#fig-binary-logistic-test-roc width=100%}
+![Binary logistic regression: held-out test ROC curves for the original 60 ECG features and 19 principal components.](figures/binary_logistic_test_roc.png){#fig-binary-logistic-test-roc width=80%}
 
 The original logistic regression model achieved an AUROC of 0.831, which demonstrates good discrimination between normal and MI-related ECG recordings. 
 Applying PCA resulted in only a small decrease in AUROC to 0.814, even though features were reduced by approximately 68%. This suggests that much of the information relevant to classification was preserved in a lower-dimensional representation. 
@@ -252,8 +252,8 @@ However, these models do not explicitly capture temporal waveform patterns, whic
 
 ![Effect of PCA on ECG classification performance: validation AUROC by diagnostic superclass for logistic regression using 60 ECG features and 40 principal components.](figures/multilabel_logistic_pca_comparison.png){#fig-multilabel-logistic-pca-comparison width=80%}
 
-**Example Code:** The following Python code from our analysis implements fits an independent binary 
-classifier for each of the five diagnostic superclasses using 60 ECG features. 
+**Example Code:** The following Python code from our analysis fits independent binary 
+classifiers for each of the five diagnostic superclasses using 60 ECG features. 
 
 ```{python}
 #| label: multilabel-logistic-regression
@@ -282,10 +282,10 @@ val_probs = np.column_stack(val_probs)
 
 ### Random Forest
 
-For the random forest method, we used the same 60 ECG features as logistic regression. 
+For the random forest method, we used the same 60 ECG-derived features as logistic regression. 
 We trained separate random forest models for each of the five diagnostic superclasses. 
-Each random forest model had 200 decision trees. Additionally, we investigated feature importance using
-impurity-based feature importance. 
+Each random forest model had 200 decision trees. Additionally, we investigated impurity-based feature
+importance in the training set.
 
 When using both ECG and demographic features for prediction, random forest achieved a marco-AUROC of 0.8235,
 which was slightly higher than the multilabel logistic regression model. The impurity-based feature importance results
@@ -293,7 +293,7 @@ demonstrate that age and the chest leads were highly important predictive featur
 
 ![Random forest: held-out test AUROC by diagnostic superclass for ECG-only and ECG plus demographics models, with the change from adding age and sex.](figures/random_forest_test_auroc.png){#fig-random-forest-test-auroc width=100%}
 
-![Random forest: top 15 features ranked by mean training impurity importance across the five binary forests. Correlated features can share importance.](figures/random_forest_feature_impurity_importance.png){#fig-rf-impurity-importance width=100%}
+![Random forest: top 15 features ranked by mean training impurity importance across the five binary forests.](figures/random_forest_feature_impurity_importance.png){#fig-rf-impurity-importance width=100%}
 
 **Example Code:** The following Python code chunk from our analysis implements the multilabel random forest
 classifier. It iterates over the five labels and trains a separate random forest model for each label.
@@ -326,11 +326,11 @@ validation_auc = roc_auc_score(y_val, val_probs, average="macro")
 
 ### 1D Convolutional Neural Network (CNN)
 
-In recent years, a variety of deep learning methods have been applied to cardiovascular diagnostic prediction tasks using ECG data [@yang2026].
-The final supervised learning method we used was 1D convolutional neural networks (CNNs). Unlike logistic regression and random forest,
+In recent years, a variety of deep learning methods have been applied to cardiovascular diagnostic prediction using ECG data [@yang2026].
+Thus, the final supervised learning method we used was 1D convolutional neural networks (CNNs). Unlike logistic regression and random forests,
 CNNs can easily incorporate the full-dimensional ECG waveforms. Thus, we used the full waveform time series data as input to our CNN model
-instead of the lower-dimensional summary features. In addition to evaluating multilabel prediction performance, we also investigated permuation-based
-feature importance for the CNN methods.
+instead of lower-dimensional summary features. In addition to evaluating multilabel classification performance, we also investigated permuation-based
+feature importance for the CNN model. 
 
 ![1D CNN: held-out test AUROC by diagnostic superclass for ECG-only and ECG plus demographics models, with the change from adding age and sex.](figures/cnn_test_auroc.png){#fig-cnn-test-auroc width=100%}
 
@@ -342,10 +342,7 @@ showed that age and the V5 chest lead were highly important features.
 **Example code:** The following Python code chunk from our analysis implements the 1D convolutional 
 neural network. The input dimension is (batch size, 12, 1000), since we have 12 leads with 1000 voltage recordings per lead. 
 We define a class that inherits the neural network module in PyTorch. The core function has four convolutional layers 
-for feature extraction; the number of channels increases at each CNN layer to extract ECG waveform features. 
-Batch normalization stabilizes training, ReLU activations in each block introduce non-linearity, and max pooling of 2 reduces 
-the time dimension. After global average pooling and flattening, we optionally concatenate demographics (i.e., age and sex) and pass this vector 
-through a fully connected neural network and classification head to obtain the final diagnostic class logits. 
+for feature extraction, and the number of channels increases at each CNN layer to extract ECG waveform features. 
 
 ```{python}
 #| label: one-dimensional-cnn
