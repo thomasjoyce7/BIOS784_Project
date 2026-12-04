@@ -2331,8 +2331,8 @@ Figure 1: Distribution of ECG recordings across the five diagnostic superclasse
 </section>
 <section id="methods-overview" class="level2">
 <h2 class="anchored" data-anchor-id="methods-overview">Methods Overview</h2>
-<p>We applied unsupervised learning methods to improve ECG interpretation. More specifically, we used k-means and Leiden clustering to identify meaningful patient subgroups in the PTB-XL dataset based on ECG waveform features.</p>
-<p>Supervised learning methods were used for diagnostic superclass prediction. We compared four methods: Binary logistic regression (MI vs. normal), multilabel logistic regression, random forest, and 1D convolutional neural networks.</p>
+<p>We applied unsupervised learning methods to improve ECG interpretation. We used k-means and Leiden clustering to identify meaningful patient subgroups in the PTB-XL dataset based on ECG waveform features.</p>
+<p>Supervised learning methods were used for diagnostic superclass prediction. We compared four methods: Binary logistic regression (MI vs. normal), multilabel logistic regression, random forest, and 1D convolutional neural networks. Predictive performance was evaluated on the held-out test set.</p>
 <p>Additional methodological details for unsupervised and supervised learning are provided in the following subsections, along with key results and sample code.</p>
 </section>
 <section id="clustering-results-and-sample-code" class="level2">
@@ -2361,7 +2361,7 @@ Figure 3: Leiden clustering subgroup analysis.
 </figure>
 </div>
 <p>Overall, these results suggest that unsupervised learning can help identify meaningful ECG subtypes without relying on predefined diagnostic labels. However, further investigation is needed to determine whether these clusters represent clinically distinct subtypes and whether they could improve diagnostic prediction.</p>
-<p><strong>Example Code:</strong> The following sample code from our analysis was used for k-means clustering.</p>
+<p><strong>Example Code:</strong> The following sample Python code from our analysis was used for k-means clustering.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.preprocessing <span class="im">import</span> StandardScaler</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.cluster <span class="im">import</span> KMeans</span>
@@ -2386,8 +2386,8 @@ Figure 3: Leiden clustering subgroup analysis.
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Silhouette scores:&quot;</span>, scores)</span>
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Selected number of clusters:&quot;</span>, best_k)</span>
 <span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(features[<span class="st">&quot;cluster&quot;</span>].value_counts().sort_index())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><strong>Example Code:</strong> The following sample code from our analysis was used for Leiden clustering. It runs multiple resolutions.</p>
-<div id="c0edc25b" class="cell">
+<p><strong>Example Code:</strong> The following sample Python code from our analysis was used for Leiden clustering. It runs multiple resolutions.</p>
+<div id="5ca7520e" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> itertools</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
@@ -2501,8 +2501,8 @@ Figure 4: Binary logistic regression: held-out test ROC curves for the original
 <h3 class="anchored" data-anchor-id="multilabel-logistic-regression">Multilabel Logistic Regression</h3>
 <p>We extended the binary classification approach to investigate whether logistic repression could predict the five diagnostic superclasses given in the dataset. Unlike binary classification, the multilabel approach allows each ECG to be associated with multiple diagnostic categories simultaneously, thus providing a more realistic representation of how clinical ECGs are interpreted.</p>
 <p>Using the same 60 ECG-derived statistical features, we trained five independent binary logistic regression classifiers, one for each diagnostic superclass. Each classifier independently estimated the probability of its corresponding diagnosis.</p>
-<p>To investigate the effect of dimensionality reduction on predictive performance, we applied PCA to the standardized ECG features, retaining enough principal components to explain at least 95% of the training-set variance. This reduced the feature space from 60 features to 19 principal components, thus corresponding to a 68.4% reduction in dimensionality. Then, we trained a second logistic regression model using these principal components. We also investigated whether PCA could preserve predictive performance when reducing the original 60 features to 40 principal components. Finally, we investigated whether incorporating demographic information such as age and sec could improve classification. Therefore, we added these predictors to the original 60- ECG-derived features, and missing or deidentified age values were imputed using the training-set median. These three models were ultimately evaluated using macro-averaged AUROC, AUPRC, and F1 scores, with equal weight given to each diagnostic superclass.</p>
-<p>The original 60-feature model achieved a macro-AUROC of 0.762, showing moderate predictive performance across the five diagnostic superclasses. Applying PCA reduced dimensionality by 33.3% while preserving nearly all predictive performance, with macro-AUROC decreasing by only 0.0006. This suggests that some of the original ECG-derived features may contain sufficient signal for diagnostic superclass prediction.</p>
+<p>To investigate the effect of dimensionality reduction on predictive performance, we applied PCA to the standardized ECG features, retaining enough principal components to explain at least 95% of the training-set variance. This reduced the feature space from 60 features to 19 principal components, thus corresponding to a 68.4% reduction in dimensionality. Then, we trained a second logistic regression model using these principal components. We also investigated whether PCA could preserve predictive performance when reducing the original 60 features to 40 principal components. Finally, we investigated whether incorporating demographic information such as age and sex could improve classification. Therefore, we added these predictors to the original 60- ECG-derived features, and missing or deidentified age values were imputed using the training-set median. These three models were ultimately evaluated using macro-averaged AUROC, AUPRC, and F1 scores, with equal weight given to each diagnostic superclass.</p>
+<p>The original 60-feature model achieved a macro-AUROC of 0.762 on the test set, showing moderate predictive performance across the five diagnostic superclasses. Applying PCA reduced dimensionality by 33.3% while preserving nearly all predictive performance, with macro-AUROC decreasing by only 0.0006. This suggests that some of the original ECG-derived features may contain sufficient signal for diagnostic superclass prediction.</p>
 <p>Lastly, incorporating age and sex improved performance across all three evaluation metrics. Macro-AUROC increased from 0.7617 to 0.7924, macro-AUPRC increased from 0.5516 to 0.5879, and macro-F1 increased from 0.4144 to 0.4770. These results suggest that demographic information provides additional predictive information beyond ECG waveform statistics alone.</p>
 <p>Both binary and multilabel logistic regression showed that ECG-derived statistical features contain meaningful diagnostic information. PCA substantially reduced dimensionality while preserving most predictive performance, and incorporating age and sex further improved multilabel classification. However, these models do not explicitly capture temporal waveform patterns, which motivates the investigation of more flexible deep learning approaches such as convolutional neural networks.</p>
 <div id="fig-multilabel-logistic-pca-comparison" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -2542,7 +2542,7 @@ Figure 5: Effect of PCA on ECG classification performance: validation AUROC by 
 <section id="random-forest" class="level3">
 <h3 class="anchored" data-anchor-id="random-forest">Random Forest</h3>
 <p>For the random forest method, we used the same 60 ECG-derived features as logistic regression. We trained separate random forest models for each of the five diagnostic superclasses. Each random forest model had 200 decision trees. Additionally, we investigated impurity-based feature importance in the training set.</p>
-<p>When using both ECG and demographic features for prediction, random forest achieved a marco-AUROC of 0.8235, which was slightly higher than the multilabel logistic regression model. The impurity-based feature importance results demonstrate that age and the chest leads were highly important predictive features.</p>
+<p>When using both ECG and demographic features for prediction, random forest achieved a marco-AUROC of 0.8235 on the test set, which was slightly higher than the multilabel logistic regression model. The impurity-based feature importance results demonstrate that age and the chest leads were highly important predictive features.</p>
 <div id="fig-random-forest-test-auroc" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-random-forest-test-auroc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2611,7 +2611,7 @@ Figure 9: 1D CNN: marginal permutation importance for ECG leads and demographic
 </figcaption>
 </figure>
 </div>
-<p>CNN achieved a macro-AUROC of 0.9235, which was the highest of all methods. The permutation-based feature importance results showed that age and the V5 chest lead were highly important features.</p>
+<p>CNN achieved a macro-AUROC of 0.9235 on the test set, which was the highest of all methods. The permutation-based feature importance results showed that age and the V5 chest lead were highly important features.</p>
 <p><strong>Example code:</strong> The following Python code chunk from our analysis implements the 1D convolutional neural network. The input dimension is (batch size, 12, 1000), since we have 12 leads with 1000 voltage recordings per lead. We define a class that inherits the neural network module in PyTorch. The core function has four convolutional layers for feature extraction, and the number of channels increases at each CNN layer to extract ECG waveform features.</p>
 <div id="one-dimensional-cnn" class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
@@ -2730,7 +2730,7 @@ Figure 10: Multilabel classification: test macro-AUROC for ECG-only and ECG plu
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>pytest</code></td>
-<td style="text-align: left;"><code>8.3.5</code> (preprocessing)</td>
+<td style="text-align: left;"><code>8.3.5</code></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>networkx</code></td>
